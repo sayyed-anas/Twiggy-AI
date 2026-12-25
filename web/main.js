@@ -92,17 +92,136 @@ function draw(next) {
     $("#items").innerHTML += '<p class="warn">Extra confirmation required</p>';
   $("#total").textContent = "₹" + c.total;
   $("#preview").disabled = !c.items.length;
-  $("#orders").innerHTML = orders.length
-    ? "<b>Recent orders</b>" +
-      orders
-        .slice(0, 5)
-        .map(
-          (o) =>
-            `<div class="item"><div class="muted">${o.order_id} · ₹${o.total}</div>${o.status.replaceAll("_", " ")}<progress value="${["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"].indexOf(o.status) + 1}" max="5"></progress>${["PLACED", "ACCEPTED"].includes(o.status) ? '<button data-cancel="' + o.order_id + '">Cancel</button>' : ""}</div>`,
-        )
-        .join("")
-    : "";
+
+  renderOrders(orders);
 }
+
+// The server owns the current stage. Only the estimated times use the ETA ratios.
+const phases = [
+  ["PLACED", "Order placed", "Waiting for the restaurant", 0],
+  ["ACCEPTED", "Order accepted", "The restaurant confirmed your order", 4],
+  ["PREPARING", "Preparing your food", "The kitchen is cooking your meal", 10],
+  ["OUT_FOR_DELIVERY", "Out for delivery", "Your order is on its way", 40],
+  ["DELIVERED", "Delivered", "Your order has arrived", 60],
+];
+const clock = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+const calendar = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
+const activeOrder = (o) => !["DELIVERED", "CANCELLED"].includes(o.status);
+const labelFor = (o) =>
+  phases.find((p) => p[0] === o.status)?.[1] || "Cancelled";
+const timeAt = (o, offset) =>
+  clock.format((o.placed_at + o.eta * offset) * 1000);
+const orderArt = `<svg class="order-art" aria-hidden="true" viewBox="0 0 100 82" fill="none" stroke="#173f32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="54" cy="41" r="37" fill="#ffce93" stroke="none"/>
+<path d="M9 67h83M5 47h9M1 54h9M80 20v10m-5-5h10M13 23v6m-3-3h6"/>
+<path d="M21 58q0-26 28-26t29 26z" fill="#fff9e8"/>
+<path d="M30 49q3-7 11-10" stroke="#e67546" stroke-width="4"/>
+<path d="M45 31v-4q4-6 9 0v4" fill="#fff9e8"/>
+<path d="M14 58h71l-6 8H20z" fill="#eb7548"/>
+<path d="M34 23q-4-3 0-7t0-7M59 21q-4-3 0-7t0-7" stroke-width="2.5"/>
+</svg>`;
+
+function renderOrders(orders) {
+  const list = $("#orders");
+  const live = orders.filter(activeOrder);
+  const previous = orders.filter((o) => !activeOrder(o));
+  const card = (
+    o,
+  ) => `<button class="order-card ${activeOrder(o) ? "ongoing" : "past"}" data-track="${esc(o.order_id)}">
+    <span class="order-line"><b>${labelFor(o)}</b><span>₹${o.total}</span></span>
+    <span class="order-food">${esc(o.items.map((i) => i.name).join(", "))}</span>
+    <span class="order-line"><span>${activeOrder(o) ? "ETA " + timeAt(o, 60) + " IST" : calendar.format(o.placed_at * 1000)}</span><b>Track order →</b></span></button>`;
+  list.innerHTML =
+    (live.length ? "<h3>Active orders</h3>" + live.map(card).join("") : "") +
+    (previous.length
+      ? "<h3>Order history</h3>" + previous.map(card).join("")
+      : "");
+  if (live.length && !state.cart.items.length) list.parentNode.prepend(list);
+  else list.parentNode.append(list);
+  const panel = $("#order-timeline");
+  if (dialog.open && panel) {
+    const latest = orders.find((o) => o.order_id === panel.dataset.order);
+    if (latest && panel.dataset.status !== latest.status)
+      renderTimeline(latest);
+  }
+}
+function openTracker(id) {
+  const o = state.orders.find((x) => x.order_id === id);
+  if (!o) return notice("This order is outside the recent order history.");
+  modal("Order status", '<div id="order-timeline" aria-live="polite"></div>');
+  renderTimeline(o);
+  dialog.scrollTop = 0;
+}
+function renderTimeline(o) {
+  const panel = $("#order-timeline");
+  panel.dataset.order = o.order_id;
+  panel.dataset.status = o.status;
+  const cancelled = o.status === "CANCELLED";
+  const index = phases.findIndex((p) => p[0] === o.status);
+  const steps = cancelled
+    ? [
+        phases[0],
+        [
+          "CANCELLED",
+          "Order cancelled",
+          "This order will not be delivered.",
+          null,
+        ],
+      ]
+    : phases;
+  const current = cancelled ? 1 : index;
+  const rows = steps
+    .map(([key, name, desc, offset], i) => {
+      const mode =
+        i < current || (i === current && key === "DELIVERED")
+          ? "done"
+          : i === current
+            ? "now"
+            : "later";
+      const date = offset === null ? "" : timeAt(o, offset);
+      return `<li class="${mode}" ${i === current ? 'aria-current="step"' : ""}>
+      <span class="marker" aria-hidden="true">${mode === "done" ? "✓" : key === "CANCELLED" ? "×" : ""}</span>
+      <div><b>${name}</b>${i === current ? `<p>${desc}</p>` : ""}</div>
+      <span class="phase-time">${i > current ? "Est. " : ""}${date}</span>
+    </li>`;
+    })
+    .join("");
+  panel.innerHTML = `
+    <div class="eta-banner ${cancelled ? "halt" : ""}"><div>
+    <span>${activeOrder(o) ? "Estimated arrival" : cancelled ? "Order cancelled" : "Delivered"}</span>
+    <strong>${cancelled ? "₹" + o.total : timeAt(o, 60)}</strong>
+    <small>${cancelled ? "Delivery stopped" : calendar.format((o.placed_at + o.eta * 60) * 1000) + " · IST · " + o.eta + " min ETA"}</small>
+    </div>${cancelled ? "" : orderArt}</div>
+    <div class="receipt-ref"><span>${esc(o.order_id)}</span><span>${calendar.format(o.placed_at * 1000)} · IST</span></div>
+    <ol class="order-steps ${cancelled ? "stopped" : ""}" aria-label="Delivery progress">${rows}</ol>
+    <div class="receipt">${o.items.map((i) => `<div class="order-line"><div><b>${i.quantity} × ${esc(i.name)}</b><small>${esc(i.restaurant)}</small></div><b>₹${i.quantity * i.price}</b></div>`).join("")}<div class="order-line"><b>Order total</b><b>₹${o.total}</b></div></div>
+    ${["PLACED", "ACCEPTED"].includes(o.status) ? '<button id="cancel-current">Cancel order</button>' : ""}
+    <small class="sim-note">Simulated delivery · Times follow your order ETA</small>`;
+  const cancel = $("#cancel-current");
+  if (cancel)
+    cancel.onclick = async () => {
+      if (!confirm("Cancel order " + o.order_id + "?")) return;
+      cancel.disabled = true;
+      try {
+        await tool("cancel_order", { order_id: o.order_id });
+        await refresh();
+      } catch (e) {
+        cancel.disabled = false;
+        notice(e.message);
+        await refresh();
+      }
+    };
+}
+
 async function refresh() {
   draw(await api("me"));
 }
@@ -135,6 +254,7 @@ async function send(text) {
   let trace = document.createElement("div");
   trace.className = "trace";
   feed.append(trace);
+  let showTracking = false;
   let reply = bubble("…"),
     words = "",
     calls = [];
@@ -149,6 +269,7 @@ async function send(text) {
         words += x.delta;
         reply.textContent = words;
       }
+      if (x.done === "placed" || x.done === "status") showTracking = true;
       if (x.done === "preview") {
         let controls = document.createElement("div");
         controls.className = "chips";
@@ -166,6 +287,17 @@ async function send(text) {
     });
     if (audio) speechSynthesis.speak(new SpeechSynthesisUtterance(words));
     await refresh();
+    if (showTracking) {
+      const match = state.orders.find((o) => words.includes(o.order_id));
+      if (match) {
+        const view = document.createElement("button");
+        view.className = "outline";
+        view.dataset.track = match.order_id;
+        view.textContent = "View order status →";
+        reply.after(view);
+        if (!dialog.open) openTracker(match.order_id);
+      }
+    }
   } catch (e) {
     reply.textContent = e.message;
   } finally {
@@ -206,7 +338,8 @@ document.addEventListener("click", async (e) => {
     await tool("update_cart", { dish_id: d.id, quantity: +d.n });
     await refresh();
   }
-  if (d.cancel) send("cancel " + d.cancel);
+  const track = e.target.closest("[data-track]");
+  if (track) openTracker(track.dataset.track);
   if (e.target.id === "explore") browse();
 });
 async function browse() {

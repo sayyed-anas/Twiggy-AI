@@ -408,3 +408,237 @@ progress {
     max-width: 58%;
   }
 }
+
+/* Live order status */
+#orders:empty {
+  display: none;
+}
+#orders:first-child {
+  margin: 0 0 18px;
+}
+#orders h3 {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+  margin: 12px 0 7px;
+}
+.order-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 9px;
+  padding: 13px;
+  border: 1px solid #dfe5dc;
+  border-radius: 17px;
+  font-weight: 400;
+}
+.order-card.ongoing {
+  background: #e9f4e8;
+  border-color: #c5e0c7;
+}
+.order-card:hover {
+  border-color: #287555;
+}
+.order-card span {
+  pointer-events: none;
+}
+.order-food {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #57655c;
+  margin: 5px 0 10px;
+  font-size: 13px;
+}
+.order-line,
+.receipt-ref,
+.eta-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.order-card .order-line:last-child,
+.receipt-ref {
+  font-size: 12px;
+  color: #53665b;
+}
+.order-line b {
+  color: var(--green);
+}
+dialog:has(#order-timeline) {
+  width: min(452px, 95%);
+  max-height: 94dvh;
+  padding: 22px;
+  scrollbar-width: thin;
+}
+dialog:has(#order-timeline) #close {
+  font-size: 24px;
+  padding: 0 7px;
+}
+#content:has(#order-timeline) {
+  margin-top: 12px;
+}
+#content:has(#order-timeline) #alert:empty {
+  display: none;
+}
+.eta-banner {
+  padding: 14px 18px;
+  background: #174638;
+  color: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.eta-banner span {
+  font-size: 14px;
+  color: #dbefd9;
+}
+.eta-banner strong {
+  display: block;
+  font: normal 36px/1.2 Georgia;
+  letter-spacing: -1px;
+}
+.eta-banner small {
+  color: #d0e8d9;
+}
+.eta-banner.halt {
+  background: #7c382e;
+}
+.order-art {
+  width: 26%;
+  flex-shrink: 0;
+}
+.receipt-ref {
+  margin: 14px 1px 18px;
+}
+.order-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px;
+}
+.order-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 12px;
+  padding-bottom: 18px;
+  line-height: 24px;
+  align-items: start;
+  font-size: 14px;
+}
+.order-steps li:not(:last-child):before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  width: 2px;
+  top: 20px;
+  bottom: -4px;
+  background: #d7dfd9;
+}
+.order-steps li.done:before {
+  background: #238458;
+}
+.marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #d7dfd9;
+  color: white;
+  line-height: 1;
+  font-weight: 700;
+}
+.done .marker {
+  background: #19734e;
+  border-color: #19734e;
+}
+.now .marker {
+  border-color: #176741;
+  box-shadow: 0 0 0 4px #e0f3e6;
+}
+.now .marker:after {
+  content: "";
+  background: #19734e;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+}
+.now b {
+  color: #106641;
+}
+.stopped .now .marker {
+  background: #ae422a;
+  border-color: #ae422a;
+  box-shadow: none;
+}
+.stopped .now .marker:after {
+  display: none;
+}
+.stopped .now b,
+#cancel-current {
+  color: var(--red);
+}
+.later b {
+  font-weight: 500;
+  color: #66736b;
+}
+.phase-time,
+.order-steps p,
+.sim-note {
+  color: #647369;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.order-steps p {
+  margin: 2px 0 0;
+  line-height: 1.4;
+}
+.receipt {
+  border-top: 1px dashed #cdd8d0;
+  padding-top: 10px;
+}
+.receipt .order-line {
+  font-size: 14px;
+  padding: 5px 0;
+  align-items: flex-start;
+}
+.receipt small {
+  display: block;
+}
+.receipt .order-line:last-child {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #e6ebe7;
+}
+#cancel-current {
+  border: 1px solid #ebd2c9;
+  width: 100%;
+  margin-top: 10px;
+}
+.sim-note {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  margin: 12px 0 0;
+}
+@media (max-width: 440px) {
+  dialog:has(#order-timeline) {
+    padding: 16px;
+  }
+  .order-steps li {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .phase-time {
+    font-size: 11px;
+  }
+  .eta-banner strong {
+    font-size: 31px;
+  }
+  .eta-banner {
+    padding: 12px 14px;
+  }
+}
