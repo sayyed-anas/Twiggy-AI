@@ -1,0 +1,22 @@
+name: integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
+      - run: |
+          python eval_server.py &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8001/ -o /dev/null
+          python smoke.py
+          python evaluate.py
+          python -c "import json; m=json.load(open('results.json'))['metrics']; assert m['passed']>=35 and not m['violations']"

@@ -1,0 +1,410 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #212d26;
+  background: #f6f6ef;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  --green: #164739;
+  --red: #ba412a;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 9px 13px;
+  font-weight: 600;
+  border-radius: 14px;
+  font-size: 14px;
+}
+button:hover {
+  background: #e9ede4;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.wrap {
+  width: min(1220px, 94%);
+  margin: auto;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #e2e4da;
+}
+header .wrap,
+.row,
+nav,
+.chips,
+#chat,
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header .wrap {
+  min-height: 80px;
+}
+nav {
+  margin-left: auto;
+}
+.logo {
+  font: bold 35px Georgia;
+  letter-spacing: -2px;
+  color: var(--green);
+  margin-right: 20px;
+}
+.logo span,
+h1 span {
+  color: var(--red);
+}
+.logo span {
+  font: 40px system-ui;
+}
+#where {
+  border-left: 1px solid #dedfd9;
+  border-radius: 0;
+}
+#account,
+#preview,
+#send,
+.primary {
+  background: var(--green);
+  color: white;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 342px;
+  gap: 24px;
+  padding: 30px 0;
+}
+section,
+aside,
+dialog {
+  background: white;
+  border: 1px solid #e3e5dc;
+  border-radius: 26px;
+  padding: 24px;
+  box-shadow: 0 4px 12px #23352004;
+}
+section {
+  height: calc(100dvh - 142px);
+  min-height: 565px;
+  display: flex;
+  flex-direction: column;
+}
+aside {
+  align-self: start;
+  max-height: calc(100dvh - 142px);
+  overflow: auto;
+}
+.row {
+  justify-content: space-between;
+}
+h2 {
+  margin: 0;
+  letter-spacing: -0.7px;
+  font-size: 21px;
+}
+i,
+#count {
+  display: inline-grid;
+  place-items: center;
+  font-style: normal;
+  background: #e0efdf;
+  color: var(--green);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+#speaker,
+#prefs,
+footer,
+small,
+.trace,
+.muted {
+  font-size: 13px;
+  color: #68766c;
+}
+#feed {
+  overflow: auto;
+  flex: 1;
+  margin: 17px 0;
+  scrollbar-width: thin;
+}
+.hero {
+  background: #ffdfc5;
+  position: relative;
+  overflow: hidden;
+  border-radius: 21px;
+  padding: clamp(22px, 3vw, 44px);
+  isolation: isolate;
+}
+.hero small {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #903821;
+}
+h1 {
+  font: normal clamp(42px, 5vw, 72px)/0.99 Georgia;
+  letter-spacing: -0.055em;
+  margin: 18px 0;
+}
+.hero p {
+  margin: 0;
+  color: #553c2e;
+}
+#plate {
+  position: absolute;
+  width: 51%;
+  top: 52%;
+  right: -5%;
+  transform: translateY(-50%) rotate(-12deg);
+  z-index: -1;
+  filter: drop-shadow(0 13px 10px #8f3d1f33);
+}
+.chips {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.chips button,
+#speaker,
+.outline {
+  border: 1px solid #dfe5dc;
+  border-radius: 30px;
+}
+#chat {
+  border: 1px solid #b8c5b9;
+  border-radius: 20px;
+  padding: 10px;
+  box-shadow: 0 5px 20px #1647390a;
+}
+#chat:focus-within {
+  border-color: var(--green);
+}
+input,
+select {
+  display: block;
+  min-width: 0;
+  background: white;
+  border: 1px solid #d4dbd1;
+  padding: 10px;
+  width: 100%;
+  border-radius: 12px;
+  margin: 6px 0 13px;
+}
+#msg {
+  border: none;
+  margin: 0;
+  outline: 0;
+}
+#send {
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 24px;
+  min-width: 44px;
+}
+footer {
+  text-align: center;
+  margin-top: 10px;
+  font-size: 11px;
+}
+#prefs {
+  padding: 12px 0;
+  border-bottom: 1px dashed #d5dad1;
+}
+#items {
+  min-height: 225px;
+  margin-bottom: 20px;
+  border-bottom: 1px dashed #d5dad1;
+}
+.empty {
+  text-align: center;
+  color: #737e75;
+  padding: 34px 0;
+}
+.empty b {
+  display: block;
+  color: #24392b;
+}
+.empty svg {
+  display: block;
+  margin: 0 auto 14px;
+}
+.primary {
+  padding: 14px;
+  width: 100%;
+  margin-top: 16px;
+}
+.primary:hover,
+#send:hover {
+  background: #2b6451;
+}
+strong {
+  font-size: 22px;
+}
+.item {
+  padding: 15px 0;
+  border-bottom: 1px solid #edf0eb;
+}
+.item button {
+  background: #edf3e9;
+  padding: 6px 12px;
+  margin: 6px 3px;
+}
+.bubble {
+  width: fit-content;
+  max-width: 90%;
+  padding: 13px 18px;
+  background: #eff4eb;
+  border-radius: 16px 16px 16px 3px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.mine {
+  margin-left: auto;
+  background: var(--green);
+  color: white;
+  border-radius: 16px 16px 3px 16px;
+}
+.trace {
+  margin-top: 12px;
+}
+.warn {
+  color: #ac3721;
+}
+dialog {
+  width: min(470px, 94%);
+  max-height: 85dvh;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #102c2380;
+}
+#content {
+  margin-top: 16px;
+}
+#notice:not(:empty) {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #243c31;
+  color: white;
+  padding: 14px;
+  border-radius: 15px;
+  z-index: 5;
+}
+#orders {
+  margin-top: 20px;
+}
+progress {
+  accent-color: var(--green);
+  width: 100%;
+}
+@media (max-width: 1000px) {
+  main {
+    grid-template-columns: minmax(0, 1fr) 292px;
+    gap: 12px;
+  }
+  section,
+  aside {
+    padding: 16px;
+  }
+  .hero p {
+    font-size: 13px;
+  }
+  #plate {
+    right: -10%;
+  }
+}
+@media (max-width: 780px) {
+  main {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0;
+  }
+  aside {
+    width: 100%;
+    max-height: none;
+  }
+  header .wrap {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 6px 0;
+  }
+  .logo {
+    font-size: 28px;
+    margin-right: 0;
+  }
+  .logo span {
+    font-size: 30px;
+  }
+  nav {
+    gap: 0;
+  }
+  button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  #where {
+    margin-left: auto;
+    border: none;
+  }
+  section {
+    height: 70dvh;
+    min-height: 510px;
+  }
+  #items {
+    min-height: 0;
+  }
+  .hero p {
+    max-width: 65%;
+    font-size: 12px;
+  }
+  h1 {
+    font-size: clamp(26px, 8.6vw, 39px);
+  }
+  .hero {
+    padding: 18px;
+  }
+  #plate {
+    right: -17%;
+    width: 57%;
+  }
+  .chips {
+    gap: 5px;
+  }
+  #chat {
+    gap: 0;
+    padding: 5px;
+  }
+  .chips button {
+    font-size: 12px;
+  }
+  #msg {
+    font-size: 14px;
+  }
+}
+#prefs {
+  cursor: pointer;
+}
+@media (max-width: 360px) {
+  .hero small {
+    letter-spacing: 0.5px;
+    font-size: 9px;
+  }
+  .hero p {
+    max-width: 58%;
+  }
+}

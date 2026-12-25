@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twiggy · Genie</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 5V95 M5 50H95 M18 18L82 82 M18 82L82 18' stroke='%23ba412a' stroke-width='5' stroke-linecap='round'/></svg>"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <b class="logo"><span>✳</span> twiggy</b
+        ><button id="where">My profile</button>
+        <nav>
+          <button id="browse">Menu</button
+          ><button id="group">Group order</button
+          ><button id="account">Sign in</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section>
+        <div class="row">
+          <h2><i>✦</i> Genie</h2>
+          <button id="speaker">Audio off</button>
+        </div>
+        <div id="feed" aria-live="polite">
+          <div id="welcome">
+            <div class="hero">
+              <div>
+                <small>YOUR FOOD ASSISTANT</small>
+                <h1>What are you<br />craving<span>?</span></h1>
+                <p>
+                  Tell me your taste, time and budget.<br />I’ll find a match
+                  nearby.
+                </p>
+              </div>
+              <div id="plate" aria-hidden="true"></div>
+            </div>
+            <div class="chips">
+              <button
+                data-prompt="Order something spicy under ₹300 in 30 minutes, no peanuts"
+              >
+                🌶 Spicy under ₹300</button
+              ><button
+                data-prompt="Suggest something for breakfast"
+                id="timely"
+              >
+                ✳ Today’s picks</button
+              ><button data-prompt="Order my usual">↻ My usual</button>
+            </div>
+          </div>
+        </div>
+        <form id="chat">
+          <input
+            id="msg"
+            aria-label="Message Genie"
+            placeholder="Ask Genie in English or Hinglish…"
+            required
+            maxlength="500"
+            autocomplete="off"
+          /><button type="button" id="mic" aria-label="Speak">
+            <svg
+              width="20"
+              height="22"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+            >
+              <rect x="9" y="2" width="6" height="13" rx="3" />
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v4" />
+            </svg></button
+          ><button id="send" aria-label="Send">↑</button>
+        </form>
+        <footer>
+          Simulated orders · Check allergen information with the restaurant.
+        </footer>
+      </section>
+      <aside>
+        <div class="row">
+          <h2>Your cart</h2>
+          <b id="count">0</b>
+        </div>
+        <div id="prefs"></div>
+        <div id="items"></div>
+        <div class="row"><b>Total</b><strong id="total">₹0</strong></div>
+        <button class="primary" id="preview" disabled>Preview order →</button>
+        <div id="orders"></div>
+      </aside>
+    </main>
+    <dialog>
+      <div class="row">
+        <h2 id="title"></h2>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>
