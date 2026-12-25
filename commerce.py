@@ -30,7 +30,6 @@ if EVALUATION:
     DB += ".eval.db"
 elif os.getenv("OTP_DEMO") == "1":
     DB += ".demo.db"
-step = max(1, int(os.getenv("STEP_SECONDS", "20")))
 states = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
 
 
@@ -67,7 +66,20 @@ def init():
   CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,owner TEXT,placed REAL,receipt TEXT,cancelled INTEGER DEFAULT 0);
   CREATE INDEX IF NOT EXISTS history ON orders(owner,placed);
   CREATE TABLE IF NOT EXISTS invites(hash TEXT PRIMARY KEY,owner TEXT UNIQUE,expires REAL);
+  CREATE TABLE IF NOT EXISTS simulator_meta(name TEXT PRIMARY KEY);
   """)
+        # Preserve progress from the fixed-step simulator once per database.
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute("INSERT OR IGNORE INTO simulator_meta VALUES ('eta_v1')").rowcount:
+            now = time.time()
+            legacy_step = max(1, int(os.getenv("STEP_SECONDS") or "20"))
+            rows = db.execute("SELECT id,placed,receipt FROM orders WHERE cancelled=0").fetchall()
+            for oid, placed, body in rows:
+                stage = min(4, int((now - placed) / legacy_step))
+                if stage > 0:
+                    data = json.loads(body)
+                    data["_minimum_stage"] = stage
+                    db.execute("UPDATE orders SET receipt=? WHERE id=?", (json.dumps(data), oid))
 
 
 def read(db, uid):
@@ -264,14 +276,25 @@ def change(u, dish_id, quantity, replace_id=None, add=True):
     return cart(u)
 
 
+def stage_offsets(eta_minutes):
+    """Seconds after checkout. A 30-minute trip changes at 2, 5, 20 and 30 min."""
+    minutes = max(1, int(eta_minutes))
+    return (0, 4 * minutes, 10 * minutes, 40 * minutes, 60 * minutes)
+
+
 def receipt(row):
     oid, when, body, cancelled = row
-    status = (
-        "CANCELLED"
-        if cancelled
-        else states[min(4, max(0, int((time.time() - when) / step)))]
-    )
-    return dict(json.loads(body), order_id=oid, placed_at=when, status=status)
+    data = json.loads(body)
+    minimum = data.pop("_minimum_stage", 0)
+    if cancelled:
+        status = "CANCELLED"
+    else:
+        now = time.time()
+        # Use the saved ETA so a restart or a profile edit cannot reset the clock.
+        offsets = stage_offsets(data["eta"])
+        stage = sum(now >= when + offset for offset in offsets[1:])
+        status = states[max(minimum, stage)]
+    return dict(data, order_id=oid, placed_at=when, status=status)
 
 
 def history(db, uid):
