@@ -2,7 +2,7 @@ const $ = (s) => document.querySelector(s),
   dialog = $("dialog"),
   content = $("#content"),
   feed = $("#feed");
-let token = sessionStorage.twiggyVerified || "",
+let token = localStorage.twiggyVerified || "",
   state,
   busy = false,
   audio = false,
@@ -37,7 +37,7 @@ async function api(path, data, method = data ? "POST" : "GET") {
   });
   if (!res.ok) {
     if (res.status === 401) {
-      sessionStorage.removeItem("twiggyVerified");
+      localStorage.removeItem("twiggyVerified");
       location.reload();
     }
     throw Error((await res.json()).error || "Request failed");
