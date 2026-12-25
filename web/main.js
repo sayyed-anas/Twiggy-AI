@@ -480,7 +480,7 @@ function showAuth(signup = false) {
       $("#verify").onsubmit = async (event) => {
         event.preventDefault();
         const code = new FormData(event.target).get("code");
-        sessionStorage.twiggyVerified = (
+        localStorage.twiggyVerified = (
           await api("verify", { challenge: r.challenge, code })
         ).token;
         location.reload();
@@ -496,7 +496,7 @@ $("#account").onclick = () => {
   modal("Account", '<button id="out" class="primary">Sign out</button>');
   $("#out").onclick = async () => {
     await api("logout", {});
-    sessionStorage.removeItem("twiggyVerified");
+    localStorage.removeItem("twiggyVerified");
     location.reload();
   };
 };
