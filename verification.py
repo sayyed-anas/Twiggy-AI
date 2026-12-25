@@ -28,6 +28,10 @@ def deliver(email, code):
             server.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
             server.send_message(msg)
     except (OSError, smtplib.SMTPException, ValueError) as e:
+        print("SMTP ERROR TYPE:", type(e).__name__, flush=True)
+        print("SMTP ERROR CODE:", getattr(e, "smtp_code", None), flush=True)
+        print("NETWORK ERROR CODE:", getattr(e, "errno", None), flush=True)
+
         raise ValueError(
             "Could not send email. Check SMTP settings and try again."
         ) from e
