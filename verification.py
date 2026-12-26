@@ -1,42 +1,59 @@
-"""Short-lived challenges. SMTP is mandatory except in explicit local demo mode."""
+"""Twiggy OTP challenges. Brevo HTTPS delivery, with explicit loopback demo mode."""
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import time
+from http.client import HTTPException
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from email.message import EmailMessage
-import hashlib, hmac, os, secrets, smtplib, ssl, time, json
 from commerce import transaction, key, check
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def deliver(email, code):
-    if os.getenv("OTP_DEMO") == "1" and os.getenv("HOST", "127.0.0.1") == "127.0.0.1":
+    if os.getenv("OTP_DEMO") == "1" and os.getenv("HOST", "127.0.0.1") == "127.0.0.1" and not os.getenv("RENDER"):
         print(f"LOCAL DEMO ONLY | {email} | code {code}", flush=True)
         return "terminal"
-    check(
-        all(os.getenv(v) for v in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")),
-        "Email delivery is not configured. Set SMTP credentials or use the local demo launcher.",
-    )
-    msg = EmailMessage()
-    msg["Subject"] = "Your Twiggy verification code"
-    msg["From"] = os.getenv("SMTP_FROM") or os.environ["SMTP_USER"]
-    msg["To"] = email
-    msg.set_content(
-        f"Enter {code} to verify your Twiggy session. It expires in 5 minutes. Do not share it. Ignore this email if you did not request it."
+
+    api_key = os.getenv("BREVO_API_KEY", "").strip()
+    sender = os.getenv("BREVO_SENDER_EMAIL", "").strip()
+    if not api_key or not sender:
+        print("Brevo missing BREVO_API_KEY or BREVO_SENDER_EMAIL", flush=True)
+        raise ValueError("Email delivery is not configured.")
+
+    payload = {
+        "sender": {"name": "Twiggy", "email": sender},
+        "to": [{"email": email.strip()}],
+        "subject": "Your Twiggy verification code",
+        "textContent": (
+            f"Enter {code} to verify your Twiggy session. It expires in 5 minutes. "
+            "Do not share it. Ignore this email if you did not request it."
+        ),
+    }
+    request = Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"api-key": api_key, "Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
     )
     try:
-        with smtplib.SMTP(
-            os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "587")), timeout=12
-        ) as server:
-            server.starttls(context=ssl.create_default_context())
-            server.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
-            server.send_message(msg)
-    except (OSError, smtplib.SMTPException, ValueError) as e:
-        print("SMTP ERROR TYPE:", type(e).__name__, flush=True)
-        print("SMTP ERROR CODE:", getattr(e, "smtp_code", None), flush=True)
-        print("NETWORK ERROR CODE:", getattr(e, "errno", None), flush=True)
-        print("SMTP REASON:", getattr(e, "smtp_error", None), flush=True)
-
-        raise ValueError(
-            "Could not send email. Check SMTP settings and try again."
-        ) from e
-    return "email"
+        with build_opener(_NoRedirect()).open(request, timeout=12) as response:
+            if response.status == 201:
+                return "email"
+            print("Brevo unexpected HTTP status", response.status, flush=True)
+    except HTTPError as exc:
+        with exc:
+            print("Brevo rejected email, HTTP", exc.code, flush=True)
+    except (OSError, HTTPException, ValueError) as exc:
+        print("Brevo delivery error", type(exc).__name__, flush=True)
+    raise ValueError("Could not send verification email. Please try again later.")
 
 
 def proof(code, challenge):
@@ -58,14 +75,7 @@ def start(email, payload):
         )
         db.execute(
             "INSERT OR REPLACE INTO challenges VALUES(?,?,?,?,?,?)",
-            (
-                challenge,
-                email,
-                proof(code, challenge),
-                now + 300,
-                5,
-                json.dumps(payload),
-            ),
+            (challenge, email, proof(code, challenge), now + 300, 5, json.dumps(payload)),
         )
     try:
         channel = deliver(email, code)

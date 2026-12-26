@@ -8,6 +8,11 @@ let token = localStorage.twiggyVerified || "",
   audio = false,
   invite = location.hash.slice(1),
   timer;
+window.addEventListener("storage", (event) => {
+  if (event.key === "twiggyVerified") {
+    location.reload();
+  }
+});
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -27,22 +32,40 @@ function modal(title, html) {
 }
 $("#close").onclick = () => dialog.close();
 async function api(path, data, method = data ? "POST" : "GET") {
-  let res = await fetch("/api/" + path, {
+  const headers = {
+    "Content-Type": "application/json",
+  };
+
+  const isAuthRoute = ["login", "signup", "verify"].includes(path);
+
+  if (token && !isAuthRoute) {
+    headers.Authorization = "Bearer " + token;
+  }
+
+  const res = await fetch("/api/" + path, {
     method,
-    headers: {
-      Authorization: "Bearer " + token,
-      "Content-Type": "application/json",
-    },
+    headers,
     body: data ? JSON.stringify(data) : undefined,
   });
+
   if (!res.ok) {
-    if (res.status === 401) {
-      localStorage.removeItem("twiggyVerified");
+    const error = await res.json().catch(() => ({}));
+
+    if (res.status === 401 && !isAuthRoute) {
+      if (localStorage.getItem("twiggyVerified") === token) {
+        localStorage.removeItem("twiggyVerified");
+      }
+
       location.reload();
     }
-    throw Error((await res.json()).error || "Request failed");
+
+    throw new Error(error.error || error.detail || "Request failed");
   }
+
   if (["events", "chat"].includes(path)) return res;
+
+  if (res.status === 204) return null;
+
   return res.json();
 }
 const tool = (name, args = {}) => api("tools/" + name, args);
@@ -479,11 +502,40 @@ function showAuth(signup = false) {
       $("#back").onclick = () => showAuth(signup);
       $("#verify").onsubmit = async (event) => {
         event.preventDefault();
-        const code = new FormData(event.target).get("code");
-        localStorage.twiggyVerified = (
-          await api("verify", { challenge: r.challenge, code })
-        ).token;
-        location.reload();
+
+        const form = event.target;
+        const code = new FormData(form).get("code").trim();
+        const btn = form.querySelector("button");
+
+        if (!/^\d{6}$/.test(code)) {
+          notice("Enter a valid six-digit OTP");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+
+        try {
+          const result = await api("verify", {
+            challenge: r.challenge,
+            code,
+          });
+
+          if (typeof result?.token !== "string" || !result.token.trim()) {
+            throw new Error("Authentication token missing");
+          }
+
+          token = result.token;
+
+          localStorage.setItem("twiggyVerified", token);
+
+          location.reload();
+        } catch (error) {
+          notice(error.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Verify and continue";
+        }
       };
     } finally {
       btn.disabled = false;
@@ -524,7 +576,17 @@ async function init() {
     $("#browse").textContent = "Group menu";
   }
 }
-init();
+init().catch((error) => {
+  console.error("Initialization failed:", error.message);
+
+  modal(
+    "Connection error",
+    `<p>Unable to load your account.</p>
+     <button id="retry">Try Again</button>`,
+  );
+
+  $("#retry").onclick = () => location.reload();
+});
 // Original vector illustration of a thali.
 function thali() {
   let seed = 7;
